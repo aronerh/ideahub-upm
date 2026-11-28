@@ -40,8 +40,8 @@ test.describe("an idea that doesn't exist shows a not-found page", () => {
   }
 });
 
-// IH-40: on the live database, visitors never see the team; signed-in users see every detail.
-// Skips while the shared database has no ideas, like the test above.
+// IH-40: on the live database, visitors don't see a private team; signed-in users see every detail.
+// These skip while the shared database has no ideas (or no idea with a private team), like the test above.
 async function openFirstIdea(page: Page) {
   await page.goto("/");
   const list = page.getByRole("list", { name: "Published ideas" });
@@ -53,12 +53,32 @@ async function openFirstIdea(page: Page) {
   return page.getByRole("article");
 }
 
-test("a visitor sees the team members locked, with a sign-in button", async ({ page }) => {
-  const article = await openFirstIdea(page);
+// A student can make the team public (IH-93), so the first idea isn't always one with a locked team:
+// look through the published ideas for one that still has a private team.
+async function findIdeaWithPrivateTeam(page: Page) {
+  await page.goto("/");
+  const list = page.getByRole("list", { name: "Published ideas" });
+  await expect(list.or(page.getByText("No ideas yet"))).toBeVisible();
+  if (!(await list.isVisible())) return null;
 
-  const team = article.getByRole("heading", { level: 2, name: "Team members" }).locator("..");
-  await expect(team).toContainText("Anyone with an IdeaHub account can read this.");
-  await expect(team.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+  const links = await list.getByRole("link").evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")));
+  const ideaPaths = links.filter((href) => /^\/ideas\/[0-9a-f-]{36}$/.test(href ?? ""));
+
+  for (const path of ideaPaths) {
+    await page.goto(path!);
+    const team = page.getByRole("article").getByRole("heading", { level: 2, name: "Team members" }).locator("..");
+    await expect(team).toBeVisible();
+    if (await team.getByText("Anyone with an IdeaHub account can read this.").isVisible()) return team;
+  }
+  return null;
+}
+
+test("a visitor sees the team members locked, with a sign-in button", async ({ page }) => {
+  const team = await findIdeaWithPrivateTeam(page);
+  test.skip(!team, "No published idea with a private team yet.");
+
+  await expect(team!).toContainText("Anyone with an IdeaHub account can read this.");
+  await expect(team!.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
 });
 
 test("a signed-in user sees every detail, with nothing locked", async ({ page }) => {
