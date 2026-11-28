@@ -30,6 +30,7 @@ let contactRequest: { id: string; idea_id: string; requester_id: string; request
 let idea: { id: string; title: string; author_id: string } | null;
 const insert = vi.fn();
 const from = vi.fn();
+let lookups: { table: string; columns: string }[];
 
 function formWith(values: Record<string, string>) {
   const formData = new FormData();
@@ -43,12 +44,27 @@ beforeEach(() => {
   vi.clearAllMocks();
   request.origin = "https://preview.example";
   insertError = null;
+  lookups = [];
   contactRequest = { id: requestId, idea_id: ideaId, requester_id: "user-1", requester_email: "bob@gmail.com" };
   idea = { id: ideaId, title: "Study room finder", author_id: "author-1" };
   insert.mockImplementation(async () => ({ error: insertError }));
-  const lookup = (row: () => unknown) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: row() }) }) }) });
+  // Answers only when asked for the right table, by the right id; anything else finds nothing.
+  const lookup = (table: string, expectedId: string, row: () => unknown) => ({
+    select: (columns: string) => ({
+      eq: (column: string, value: string) => ({
+        maybeSingle: async () => {
+          lookups.push({ table, columns });
+          return { data: column === "id" && value === expectedId ? row() : null };
+        },
+      }),
+    }),
+  });
   from.mockImplementation((table: string) =>
-    table === "messages" ? { insert } : table === "contact_requests" ? lookup(() => contactRequest) : lookup(() => idea),
+    table === "messages"
+      ? { insert }
+      : table === "contact_requests"
+        ? lookup(table, requestId, () => contactRequest)
+        : lookup(table, ideaId, () => idea),
   );
   vi.mocked(notifyReply).mockResolvedValue("sent");
   vi.mocked(createClient).mockResolvedValue({ from } as unknown as Awaited<ReturnType<typeof createClient>>);
@@ -114,6 +130,10 @@ describe("replyToRequest", () => {
       ideaUrl: `https://preview.example/ideas/${ideaId}`,
       body: "Monday works.",
     });
+    expect(lookups).toEqual([
+      { table: "contact_requests", columns: "id, idea_id, requester_id, requester_email" },
+      { table: "ideas", columns: "id, title, author_id" },
+    ]);
   });
 
   it("links the idea on the live site when the request carries no origin", async () => {
@@ -186,14 +206,15 @@ describe("replyToRequest", () => {
     const state = await replyToRequest({}, formWith({ body: "Hi" }));
 
     expect(state).toEqual({ body: "Hi", formError: "Your reply couldn’t be sent. Try again in a moment." });
-    expect(insert).toHaveBeenCalledWith({ request_id: "", body: "Hi" });
     expect(notifyReply).not.toHaveBeenCalled();
   });
 
   it("doesn't email anyone for a visitor's reply", async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null);
 
-    await expect(replyToRequest({}, formWith({ request_id: requestId, body: "Hi" }))).rejects.toThrow();
+    await expect(replyToRequest({}, formWith({ request_id: requestId, body: "Hi" }))).rejects.toThrow(
+      "redirect:/sign-in",
+    );
     expect(notifyReply).not.toHaveBeenCalled();
   });
 

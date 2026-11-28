@@ -46,6 +46,7 @@ describe("listMessages", () => {
 
     expect(await listMessages(["r1", "r2"])).toEqual(replies);
     expect(calls).toContainEqual(["from", "messages"]);
+    expect(calls).toContainEqual(["select", "id, request_id, sender_id, body, created_at"]);
     expect(calls).toContainEqual(["in", "request_id", ["r1", "r2"]]);
     expect(calls).toContainEqual(["order", "created_at", { ascending: true }]);
   });
@@ -62,6 +63,10 @@ describe("listMyContactRequests", () => {
     await listMyContactRequests("idea-1", "user-1");
 
     expect(calls).toContainEqual(["from", "contact_requests"]);
+    expect(calls).toContainEqual([
+      "select",
+      "id, idea_id, requester_email, investor_name, investor_organisation, message, created_at, read_at",
+    ]);
     expect(calls).toContainEqual(["eq", "idea_id", "idea-1"]);
     // Without this filter the idea's author would get every request about their idea.
     expect(calls).toContainEqual(["eq", "requester_id", "user-1"]);
