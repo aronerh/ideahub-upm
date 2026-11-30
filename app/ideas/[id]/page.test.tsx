@@ -169,7 +169,7 @@ describe("IH-92: visitor preview", () => {
     expect(
       within(contactSection).getByRole("link", { name: "Sign in" })
         .getAttribute("href")
-    ).toBe("/sign-in");
+    ).toBe(`/sign-in?next=%2Fideas%2F${idea.id}`);
 
     expect(screen.queryByLabelText("Your message")).toBeNull();
   });

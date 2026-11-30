@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { signUp } from "@/app/auth/actions";
 import { AuthForm } from "@/app/auth/authForm";
 import { AuthShell } from "@/app/auth/authShell";
+import { AuthSwitchLink } from "@/app/auth/returnTo";
 import { allowedEmailList } from "@/lib/auth/emailDomain";
 
 export const metadata: Metadata = { title: "Sign up · IdeaHub UPM" };
@@ -22,9 +22,7 @@ export default function SignUpPage() {
         footer={
           <>
             Already have an account?{" "}
-            <Link href="/sign-in" className="font-medium text-accent hover:underline">
-              Sign in
-            </Link>
+            <AuthSwitchLink href="/sign-in">Sign in</AuthSwitchLink>
           </>
         }
       />

@@ -70,7 +70,7 @@ describe("IdeaDetail", () => {
     for (const heading of ["Problem", "Team members"]) {
       const section = within(article).getByRole("heading", { level: 2, name: heading }).parentElement!;
       expect(section.textContent).toContain("Anyone with an IdeaHub account can read this.");
-      expect(within(section).getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
+      expect(within(section).getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe(`/sign-in?next=%2Fideas%2F${idea.id}`);
     }
     expect(article.textContent).toContain(idea.solution);
   });

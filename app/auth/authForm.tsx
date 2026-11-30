@@ -3,6 +3,7 @@
 import { useActionState, type ReactNode } from "react";
 import type { AuthState } from "@/app/auth/actions";
 import { CheckEmail } from "@/app/auth/checkEmail";
+import { ReturnToField } from "@/app/auth/returnTo";
 import { FormField } from "@/app/ui/formField";
 
 type AuthFormProps = {
@@ -30,6 +31,7 @@ export function AuthForm({
 
   return (
     <form action={formAction} noValidate className="flex flex-col">
+      <ReturnToField />
       <h1 className="font-heading text-[2.125rem] font-semibold leading-tight tracking-[-0.03em]">{title}</h1>
       {subtitle && <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>}
 
