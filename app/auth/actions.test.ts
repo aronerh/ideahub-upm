@@ -5,8 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 // Signing up without the live Supabase project: its auth client is a stand-in.
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+// IH-87: the return_to cookie is set and cleared through this stand-in.
+const cookieStore = vi.hoisted(() => ({ set: vi.fn(), delete: vi.fn() }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ origin: "http://localhost:3000" }),
+  cookies: async () => cookieStore,
 }));
 // Like Next.js, redirect stops the action by throwing.
 vi.mock("next/navigation", () => ({
@@ -46,6 +49,16 @@ describe("signUp", () => {
     await expect(signUp({}, formWith("ana@alumnos.upm.es", "secret1"))).resolves.toEqual({
       confirmationSentTo: "ana@alumnos.upm.es",
     });
+  });
+
+  // IH-87 review: an older, unconfirmed sign-up from an idea must not redirect a later one.
+  it("clears the saved idea when signing up without one", async () => {
+    authSignUp.mockResolvedValue({ data: { session: null }, error: null });
+
+    await signUp({}, formWith("ana@alumnos.upm.es", "secret1"));
+
+    expect(cookieStore.delete).toHaveBeenCalledWith("return_to");
+    expect(cookieStore.set).not.toHaveBeenCalled();
   });
 
   it("does not call Supabase when the password is too short", async () => {
