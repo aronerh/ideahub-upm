@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { signUp } from "@/app/auth/actions";
+import { signIn, signUp } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 
 // Signing up without the live Supabase project: its auth client is a stand-in.
@@ -19,19 +19,53 @@ vi.mock("next/navigation", () => ({
 }));
 
 const authSignUp = vi.fn();
+const authSignIn = vi.fn();
 
-function formWith(email: string, password: string) {
+// IH-88: next is the hidden field the sign-in and sign-up forms post (IH-87).
+function formWith(email: string, password: string, next?: string) {
   const formData = new FormData();
   formData.set("email", email);
   formData.set("password", password);
+  if (next !== undefined) formData.set("next", next);
   return formData;
 }
 
+const ideaPath = "/ideas/3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b";
+
 beforeEach(() => {
   vi.clearAllMocks();
+  authSignIn.mockResolvedValue({ error: null });
   vi.mocked(createClient).mockResolvedValue({
-    auth: { signUp: authSignUp },
+    auth: { signUp: authSignUp, signInWithPassword: authSignIn },
   } as unknown as Awaited<ReturnType<typeof createClient>>);
+});
+
+// IH-88: back to the idea after signing in (IH-87).
+describe("signIn", () => {
+  it("takes the user back to the idea they came from", async () => {
+    await expect(signIn({}, formWith("bob@gmail.com", "secret1", ideaPath))).rejects.toThrow(
+      `redirect:${ideaPath}`,
+    );
+  });
+
+  it("goes home without an idea to return to", async () => {
+    await expect(signIn({}, formWith("bob@gmail.com", "secret1"))).rejects.toThrow(/^redirect:\/$/);
+  });
+
+  it("never sends the user to another website", async () => {
+    await expect(signIn({}, formWith("bob@gmail.com", "secret1", "//evil.example"))).rejects.toThrow(
+      /^redirect:\/$/,
+    );
+  });
+
+  it("stays on the form when the password is wrong", async () => {
+    authSignIn.mockResolvedValue({ error: { code: "invalid_credentials" } });
+
+    const state = await signIn({}, formWith("bob@gmail.com", "wrong1", ideaPath));
+
+    expect(state.email).toBe("bob@gmail.com");
+    expect(state.formError).toBeTruthy();
+  });
 });
 
 describe("signUp", () => {
@@ -59,6 +93,38 @@ describe("signUp", () => {
 
     expect(cookieStore.delete).toHaveBeenCalledWith("return_to");
     expect(cookieStore.set).not.toHaveBeenCalled();
+  });
+
+  // IH-88: signing up from an idea (IH-87).
+  it("takes a newly signed-in user back to the idea instead of the publish form", async () => {
+    authSignUp.mockResolvedValue({ data: { session: { access_token: "token" } }, error: null });
+
+    await expect(signUp({}, formWith("bob@gmail.com", "secret1", ideaPath))).rejects.toThrow(
+      `redirect:${ideaPath}`,
+    );
+    expect(cookieStore.set).not.toHaveBeenCalled();
+  });
+
+  it("saves the idea for the confirmation link when the email still has to be confirmed", async () => {
+    authSignUp.mockResolvedValue({ data: { session: null }, error: null });
+
+    await expect(signUp({}, formWith("bob@gmail.com", "secret1", ideaPath))).resolves.toEqual({
+      confirmationSentTo: "bob@gmail.com",
+    });
+    expect(cookieStore.set).toHaveBeenCalledWith(
+      "return_to",
+      ideaPath,
+      expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 }),
+    );
+  });
+
+  it("doesn't save an address on another website", async () => {
+    authSignUp.mockResolvedValue({ data: { session: null }, error: null });
+
+    await signUp({}, formWith("bob@gmail.com", "secret1", "https://evil.example"));
+
+    expect(cookieStore.set).not.toHaveBeenCalled();
+    expect(cookieStore.delete).toHaveBeenCalledWith("return_to");
   });
 
   it("does not call Supabase when the password is too short", async () => {

@@ -55,4 +55,14 @@ describe("ContactForm", () => {
     expect(organisation.getAttribute("aria-invalid")).toBe("true");
     expect(organisation.getAttribute("aria-describedby")).toBe("investor_organisation-error");
   });
+
+  // IH-88: a visitor signs in and comes back to this idea (IH-87).
+  it("asks a visitor to sign in and come back to this idea", () => {
+    render(<ContactForm ideaId="3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b" signedIn={false} />);
+
+    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe(
+      "/sign-in?next=%2Fideas%2F3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b",
+    );
+    expect(screen.queryByRole("button", { name: "Contact the team" })).toBeNull();
+  });
 });

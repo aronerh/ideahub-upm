@@ -81,6 +81,29 @@ test("a visitor sees the team members locked, with a sign-in button", async ({ p
   await expect(team!.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /^\/sign-in\?next=%2Fideas%2F/);
 });
 
+// IH-88: signing in from a locked idea comes back to that idea (IH-87).
+test("signing in from a locked idea returns to that idea", async ({ page }) => {
+  const testUserEmail = process.env.E2E_USER_EMAIL;
+  const testUserPassword = process.env.E2E_USER_PASSWORD;
+  test.skip(
+    !testUserEmail || !testUserPassword,
+    "Set E2E_USER_EMAIL and E2E_USER_PASSWORD to run this test.",
+  );
+
+  const team = await findIdeaWithPrivateTeam(page);
+  test.skip(!team, "No published idea with a private team yet.");
+  const ideaPath = new URL(page.url()).pathname;
+
+  await team!.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(ideaPath)}`);
+  await page.getByLabel("Email").fill(testUserEmail!);
+  await page.getByLabel("Password").fill(testUserPassword!);
+  await page.getByRole("main").getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page).toHaveURL(ideaPath);
+  await expect(team!).not.toContainText("Anyone with an IdeaHub account can read this.");
+});
+
 test("a signed-in user sees every detail, with nothing locked", async ({ page }) => {
   const testUserEmail = process.env.E2E_USER_EMAIL;
   const testUserPassword = process.env.E2E_USER_PASSWORD;
