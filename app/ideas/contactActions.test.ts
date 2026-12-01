@@ -102,13 +102,22 @@ describe("requestContact", () => {
     );
   });
 
-  it("sends visitors to sign in", async () => {
+  // IH-88: and back to this idea afterwards (IH-87).
+  it("sends visitors to sign in, then back to the idea", async () => {
     signInAs(null);
 
     await expect(requestContact({}, formWith({ idea_id: ideaId, message: "Hi" }))).rejects.toThrow(
-      "redirect:/sign-in",
+      `redirect:/sign-in?next=%2Fideas%2F${ideaId}`,
     );
     expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("sends visitors to a plain sign-in when the idea id isn't valid", async () => {
+    signInAs(null);
+
+    await expect(requestContact({}, formWith({ idea_id: "../evil", message: "Hi" }))).rejects.toThrow(
+      /^redirect:\/sign-in$/,
+    );
   });
 
   it.each([
