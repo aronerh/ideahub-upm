@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/currentUser";
+import { withReturnTo } from "@/lib/auth/returnTo";
 import { readContactInput, validateContactDetails, validateContactMessage } from "@/lib/contact/contactRequests";
 import { notifyTeam } from "@/lib/contact/notifyTeam";
 import { isIdeaId } from "@/lib/ideas/ideas";
@@ -26,12 +27,14 @@ export async function requestContact(
   _state: ContactFormState,
   formData: FormData,
 ): Promise<ContactFormState> {
+  const { idea_id, investor_name, investor_organisation, message } = readContactInput(formData);
+
   const user = await getCurrentUser();
   if (!user) {
-    redirect("/sign-in");
+    // IH-87: back to this idea after signing in.
+    redirect(withReturnTo("/sign-in", isIdeaId(idea_id) ? `/ideas/${idea_id}` : null));
   }
 
-  const { idea_id, investor_name, investor_organisation, message } = readContactInput(formData);
   const detailErrors = validateContactDetails({ investor_name, investor_organisation });
   const messageError = validateContactMessage(message);
   if (detailErrors.investorNameError || detailErrors.investorOrganisationError || messageError) {

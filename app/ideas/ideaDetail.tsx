@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { withReturnTo } from "@/lib/auth/returnTo";
 import { formatIdeaDate, privateDetailNotice, type Idea } from "@/lib/ideas/ideas";
 import { DeleteIdeaButton } from "@/app/ideas/deleteIdeaButton";
 import { UpmBadge } from "@/app/ui/upmBadge";
@@ -48,7 +49,7 @@ export function IdeaDetail({
                 {privateDetailNotice}.
               </p>
               <Link
-                href="/sign-in"
+                href={withReturnTo("/sign-in", `/ideas/${idea.id}`)}
                 className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink hover:border-accent hover:text-accent"
               >
                 Sign in

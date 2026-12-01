@@ -1,8 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { authErrorMessage } from "@/lib/auth/authErrors";
+import { returnToCookie, safeReturnPath } from "@/lib/auth/returnTo";
 import {
   minPasswordLength,
   parseCredentials,
@@ -40,10 +41,30 @@ export async function signUp(
     return { email, formError: authErrorMessage(error.code) };
   }
 
+  // IH-87: back to the idea the user came from, if any.
+  const next = safeReturnPath(formData.get("next"));
+
+  // IH-87: /auth/confirm reads it when the user opens the confirmation link in this browser.
+  // A sign-up without next clears it, so an older, unconfirmed sign-up can't send this one to its idea.
+  const cookieStore = await cookies();
+
   // A session means email confirmation is off, so the user is already signed in.
-  // IH-53: go straight to the publish form, the reason most students sign up.
+  // IH-53: otherwise go straight to the publish form, the reason most students sign up.
   if (data.session) {
-    redirect("/ideas/new");
+    cookieStore.delete(returnToCookie);
+    redirect(next ?? "/ideas/new");
+  }
+
+  if (next) {
+    cookieStore.set(returnToCookie, next, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24,
+    });
+  } else {
+    cookieStore.delete(returnToCookie);
   }
   return { confirmationSentTo: email };
 }
@@ -63,7 +84,8 @@ export async function signIn(
     return { email, formError: authErrorMessage(error.code) };
   }
 
-  redirect("/");
+  // IH-87: back to the idea the user came from, if any.
+  redirect(safeReturnPath(formData.get("next")) ?? "/");
 }
 
 export async function signOut() {

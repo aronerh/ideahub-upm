@@ -78,7 +78,7 @@ test("a visitor sees the team members locked, with a sign-in button", async ({ p
   test.skip(!team, "No published idea with a private team yet.");
 
   await expect(team!).toContainText("Anyone with an IdeaHub account can read this.");
-  await expect(team!.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+  await expect(team!.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /^\/sign-in\?next=%2Fideas%2F/);
 });
 
 test("a signed-in user sees every detail, with nothing locked", async ({ page }) => {

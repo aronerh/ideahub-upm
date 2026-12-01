@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { requestContact, type ContactFormState } from "@/app/ideas/contactActions";
 import { FormField } from "@/app/ui/formField";
+import { withReturnTo } from "@/lib/auth/returnTo";
 import {
   contactMessageMaxLength,
   investorNameMaxLength,
@@ -23,7 +24,10 @@ export function ContactForm({ ideaId, signedIn }: { ideaId: string; signedIn: bo
       <section className="mt-10 rounded-xl border border-line bg-card p-5 sm:p-6">
         <h2 className="font-heading text-2xl font-semibold tracking-tight">Contact the team</h2>
         <p className="mt-2 text-sm text-ink-soft">
-          <Link href="/sign-in" className="font-medium text-accent underline underline-offset-2">
+          <Link
+            href={withReturnTo("/sign-in", `/ideas/${ideaId}`)}
+            className="font-medium text-accent underline underline-offset-2"
+          >
             Sign in
           </Link>{" "}
           to send this team a message.
