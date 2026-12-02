@@ -54,6 +54,22 @@ describe("IdeaList", () => {
     expect(items[1].textContent).not.toContain("·");
   });
 
+  // IH-117
+  it("shows each idea's sector icon instead of the title's first letter", () => {
+    render(<IdeaList ideas={[{ ...ideas[0], sector: "health" }, { ...ideas[1], sector: "mobility" }]} />);
+    const items = within(screen.getByRole("list", { name: "Published ideas" })).getAllByRole("listitem");
+
+    expect(items[0].querySelector("[data-sector-icon]")?.getAttribute("data-sector-icon")).toBe("health");
+    expect(items[1].querySelector("[data-sector-icon]")?.getAttribute("data-sector-icon")).toBe("mobility");
+    expect(items[0].textContent).not.toMatch(/^S/);
+  });
+
+  it("shows a neutral icon for ideas without a sector", () => {
+    render(<IdeaList ideas={[ideas[0]]} />);
+
+    expect(document.querySelector("[data-sector-icon]")?.getAttribute("data-sector-icon")).toBe("other");
+  });
+
   it("says no ideas match, with a way out, when a search finds nothing", () => {
     render(<IdeaList ideas={[]} filtering />);
 

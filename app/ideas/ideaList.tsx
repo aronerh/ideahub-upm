@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowIcon } from "@/app/ui/arrowIcon";
 import { sectorLabel, stageLabel } from "@/lib/ideas/classification";
 import { ContactedBadge } from "@/app/ui/contactedBadge";
+import { SectorIcon } from "@/app/ui/sectorIcon";
 import { UpmBadge } from "@/app/ui/upmBadge";
 import { formatIdeaDate, type IdeaSummary } from "@/lib/ideas/ideas";
 
@@ -52,11 +53,9 @@ export function IdeaList({
             href={`/ideas/${idea.id}`}
             className="group flex h-full gap-4 rounded-xl border border-line bg-card p-5 shadow-rest transition-[translate,box-shadow,border-color] duration-[180ms] ease-[cubic-bezier(.16,1,.3,1)] active:border-accent active:translate-y-0 hover:-translate-y-0.5 hover:border-accent hover:shadow-lift focus-visible:-translate-y-0.5 focus-visible:border-accent focus-visible:shadow-lift focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:focus-visible:translate-y-0"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-soft text-lg font-semibold text-on-soft"
-            >
-              {idea.title.charAt(0).toUpperCase()}
+            {/* IH-117: the sector's icon, so the list shows what each idea is about at a glance. */}
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-soft text-on-soft">
+              <SectorIcon sector={idea.sector} className="h-5 w-5" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-start justify-between gap-3">
