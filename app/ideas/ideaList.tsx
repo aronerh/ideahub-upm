@@ -61,7 +61,12 @@ export function IdeaList({
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-start justify-between gap-3">
                 <Classification sector={idea.sector} stage={idea.stage} />
-                {contactedOn[idea.id] && <ContactedBadge />}
+                {/* ml-auto keeps it top-right when there's no sector or stage to its left. */}
+                {contactedOn[idea.id] && (
+                  <span className="ml-auto">
+                    <ContactedBadge />
+                  </span>
+                )}
               </div>
               <h2 className="font-heading text-xl font-semibold leading-snug tracking-tight break-words">
                 {idea.title}

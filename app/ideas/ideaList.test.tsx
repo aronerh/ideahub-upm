@@ -33,6 +33,12 @@ describe("IdeaList", () => {
     expect(items[1].textContent).toContain("Team contacted");
   });
 
+  it("keeps the contacted badge on the right even without a sector or stage", () => {
+    render(<IdeaList ideas={[ideas[0]]} contactedOn={{ [ideas[0].id]: "2026-11-28T10:00:00Z" }} />);
+
+    expect(screen.getByText("Team contacted").closest("span.ml-auto")).not.toBeNull();
+  });
+
   it("shows no contacted badge to someone who contacted nobody", () => {
     render(<IdeaList ideas={ideas} />);
 
