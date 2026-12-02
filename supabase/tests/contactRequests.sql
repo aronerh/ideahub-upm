@@ -265,28 +265,20 @@ rollback;
 begin;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'ana@alumnos.upm.es'),
-  ('00000000-0000-0000-0000-00000000000b', 'bob@gmail.com');
+  ('00000000-0000-0000-0000-00000000000b', 'bob@gmail.com'),
+  ('00000000-0000-0000-0000-00000000000c', 'carla@gmail.com');
 insert into public.ideas (id, author_id, title, pitch, problem, solution, team_members)
 values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a',
   'Idea', 'Pitch', 'Problem', 'Solution', 'Ana');
 
--- Legacy rows may leave both values null.
+-- Legacy rows may leave both values null. (Carla's, since 011 allows Bob one request per idea.)
 do $$ begin
   insert into public.contact_requests (idea_id, requester_id, requester_email, message)
-  values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000b',
-    'bob@gmail.com', 'A legacy request');
+  values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000c',
+    'carla@gmail.com', 'A legacy request');
 end $$;
 
 select tests.sign_in_as('00000000-0000-0000-0000-00000000000b', 'bob@gmail.com');
--- The authenticated insert grant includes both new columns.
-select tests.expect_rows($sql$
-  insert into public.contact_requests
-    (idea_id, investor_name, investor_organisation, message)
-  values
-    ('10000000-0000-0000-0000-000000000001',
-     repeat('n', 100), repeat('o', 120), 'Valid details')
-$sql$, 1);
-
 select tests.expect_error($sql$
   insert into public.contact_requests
     (idea_id, investor_name, investor_organisation, message)
@@ -311,6 +303,15 @@ select tests.expect_error($sql$
   values
     ('10000000-0000-0000-0000-000000000001', 'Bob', repeat('o', 121), 'Long organisation')
 $sql$, '23514');
+
+-- The authenticated insert grant includes both new columns. (Last, since 011 allows Bob one request.)
+select tests.expect_rows($sql$
+  insert into public.contact_requests
+    (idea_id, investor_name, investor_organisation, message)
+  values
+    ('10000000-0000-0000-0000-000000000001',
+     repeat('n', 100), repeat('o', 120), 'Valid details')
+$sql$, 1);
 
 -- Only read_at is updateable; the new investor details cannot be changed.
 select tests.sign_in_as('00000000-0000-0000-0000-00000000000a', 'ana@alumnos.upm.es');

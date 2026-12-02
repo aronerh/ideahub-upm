@@ -79,7 +79,10 @@ if (!idea) notFound();
       {contactRequests && user && <ContactRequests requests={contactRequests} messages={messages} userId={user.id} />}
       {contactRequests?.some((request) => request.read_at === null) && <MarkRequestsRead ideaId={idea.id} />}
       {user && <YourRequests requests={myRequests} messages={messages} userId={user.id} />}
-      {(!isOwner || visitorPreview) && <ContactFormComponent ideaId={idea.id} signedIn={!!user && !visitorPreview} />}
+      {/* One request per idea: once sent, the conversation above replaces the form. */}
+      {(!isOwner || visitorPreview) && myRequests.length === 0 && (
+        <ContactFormComponent ideaId={idea.id} signedIn={!!user && !visitorPreview} />
+      )}
 
     </>
   );
