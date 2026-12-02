@@ -9,6 +9,7 @@ import {
   parseCredentials,
   type FieldErrors,
 } from "@/lib/auth/credentials";
+import { isIdeaId } from "@/lib/ideas/ideas";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthState = {
@@ -16,6 +17,10 @@ export type AuthState = {
   fieldErrors?: FieldErrors;
   formError?: string;
   confirmationSentTo?: string;
+  // IH-113: the confirmation link brings the user back where they signed up from (IH-87), so the
+  // check-email page says so. The idea's title when they came from one we can name.
+  returnsAfterConfirm?: boolean;
+  returnToIdeaTitle?: string;
 };
 
 export async function signUp(
@@ -65,8 +70,18 @@ export async function signUp(
     });
   } else {
     cookieStore.delete(returnToCookie);
+    return { confirmationSentTo: email };
   }
-  return { confirmationSentTo: email };
+
+  // IH-113: name the idea on the check-email page. Anyone can read a title, so a visitor's client
+  // can look it up; if that fails, the page still says they'll come back.
+  const ideaId = next.match(/^\/ideas\/([^/?#]+)$/)?.[1];
+  let returnToIdeaTitle: string | undefined;
+  if (ideaId && isIdeaId(ideaId)) {
+    const { data: idea } = await supabase.from("ideas").select("title").eq("id", ideaId).maybeSingle();
+    returnToIdeaTitle = idea?.title ?? undefined;
+  }
+  return { confirmationSentTo: email, returnsAfterConfirm: true, returnToIdeaTitle };
 }
 
 export async function signIn(
