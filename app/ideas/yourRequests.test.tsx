@@ -33,6 +33,14 @@ const requests: ContactRequest[] = [
 ];
 
 describe("YourRequests", () => {
+  // IH-114
+  it("tells the investor they'll get an email when the team replies", () => {
+    render(<YourRequests requests={requests} messages={[]} userId={investorId} />);
+
+    expect(screen.getByText(/You’ll get an email when the team replies\./)).toBeTruthy();
+  });
+
+
   it("renders nothing until the investor has written to the team", () => {
     const { container } = render(<YourRequests requests={[]} messages={[]} userId={investorId} />);
 

@@ -24,7 +24,10 @@ export function YourRequests({
       <h2 id="your-requests-heading" className="font-heading text-2xl font-semibold tracking-tight">
         Your messages to the team
       </h2>
-      <p className="mt-1 text-sm text-ink-soft">Only you and the team can see these.</p>
+      {/* IH-114 (ES3 finding): investors didn't know they'd hear back by email (IH-106). */}
+      <p className="mt-1 text-sm text-ink-soft">
+        Only you and the team can see these. You’ll get an email when the team replies.
+      </p>
 
       <ul aria-label="Your requests" className="mt-2">
         {requests.map((request) => (
