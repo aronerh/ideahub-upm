@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listMessages, listMyContactRequests } from "@/lib/contact/queries";
+import { listContactedIdeas, listMessages, listMyContactRequests } from "@/lib/contact/queries";
 import { createClient } from "@/lib/supabase/server";
 
 // IH-107: what the reply queries ask Supabase for, without the live database.
@@ -77,5 +77,38 @@ describe("listMyContactRequests", () => {
     result = { data: null, error: { message: "boom" } };
 
     await expect(listMyContactRequests("idea-1", "user-1")).rejects.toThrow("boom");
+  });
+});
+
+describe("listContactedIdeas", () => {
+  it("asks only for the requests this user sent, newest first", async () => {
+    await listContactedIdeas("investor-1");
+
+    expect(calls).toContainEqual(["from", "contact_requests"]);
+    expect(calls).toContainEqual(["select", "idea_id, created_at"]);
+    expect(calls).toContainEqual(["eq", "requester_id", "investor-1"]);
+    expect(calls).toContainEqual(["order", "created_at", { ascending: false }]);
+  });
+
+  it("gives each contacted idea the date of its latest request", async () => {
+    result = {
+      data: [
+        { idea_id: "idea-a", created_at: "2026-12-01T10:00:00Z" },
+        { idea_id: "idea-b", created_at: "2026-11-28T10:00:00Z" },
+        { idea_id: "idea-a", created_at: "2026-11-20T10:00:00Z" },
+      ],
+      error: null,
+    };
+
+    expect(await listContactedIdeas("investor-1")).toEqual({
+      "idea-a": "2026-12-01T10:00:00Z",
+      "idea-b": "2026-11-28T10:00:00Z",
+    });
+  });
+
+  it("fails loudly when the database refuses", async () => {
+    result = { data: null, error: { message: "permission denied for table contact_requests" } };
+
+    await expect(listContactedIdeas("investor-1")).rejects.toThrow("permission denied");
   });
 });

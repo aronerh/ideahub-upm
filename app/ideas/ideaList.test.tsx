@@ -25,6 +25,20 @@ const ideas: IdeaSummary[] = [
 ];
 
 describe("IdeaList", () => {
+  it("marks the ideas the investor already contacted, and only those", () => {
+    render(<IdeaList ideas={ideas} contactedOn={{ [ideas[1].id]: "2026-11-28T10:00:00Z" }} />);
+    const items = within(screen.getByRole("list", { name: "Published ideas" })).getAllByRole("listitem");
+
+    expect(items[0].textContent).not.toContain("Team contacted");
+    expect(items[1].textContent).toContain("Team contacted");
+  });
+
+  it("shows no contacted badge to someone who contacted nobody", () => {
+    render(<IdeaList ideas={ideas} />);
+
+    expect(screen.queryByText("Team contacted")).toBeNull();
+  });
+
   // IH-14
   it("shows the sector and stage above the title, and nothing for ideas without them", () => {
     render(<IdeaList ideas={[{ ...ideas[0], sector: "software_ai", stage: "mvp" }, ideas[1]]} />);
