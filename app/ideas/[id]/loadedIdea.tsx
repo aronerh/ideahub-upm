@@ -70,7 +70,12 @@ if (!idea) notFound();
           )}
         </div>
       )}
-      <IdeaDetail idea={displayedIdea} isOwner={isOwner && !visitorPreview} />
+      <IdeaDetail
+        idea={displayedIdea}
+        isOwner={isOwner && !visitorPreview}
+        // myRequests is newest first: the badge shows when the latest request was sent.
+        contactedOn={myRequests[0]?.created_at}
+      />
       {contactRequests && user && <ContactRequests requests={contactRequests} messages={messages} userId={user.id} />}
       {contactRequests?.some((request) => request.read_at === null) && <MarkRequestsRead ideaId={idea.id} />}
       {user && <YourRequests requests={myRequests} messages={messages} userId={user.id} />}

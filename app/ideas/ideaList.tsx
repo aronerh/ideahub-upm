@@ -1,12 +1,22 @@
 import Link from "next/link";
 import { ArrowIcon } from "@/app/ui/arrowIcon";
 import { sectorLabel, stageLabel } from "@/lib/ideas/classification";
+import { ContactedBadge } from "@/app/ui/contactedBadge";
 import { UpmBadge } from "@/app/ui/upmBadge";
 import { formatIdeaDate, type IdeaSummary } from "@/lib/ideas/ideas";
 
 // Renders ideas in the order given; listIdeas() already sorts them newest first.
 // filtering: a search or filter is on, so an empty list means nothing matched (IH-14).
-export function IdeaList({ ideas, filtering = false }: { ideas: IdeaSummary[]; filtering?: boolean }) {
+// contactedOn: for a signed-in investor, the ideas they already contacted, with the date of the request.
+export function IdeaList({
+  ideas,
+  filtering = false,
+  contactedOn = {},
+}: {
+  ideas: IdeaSummary[];
+  filtering?: boolean;
+  contactedOn?: Record<string, string>;
+}) {
   if (ideas.length === 0 && filtering) {
     return (
       <div role="status" className="rounded-xl border border-dashed border-line bg-card px-6 py-16 text-center">
@@ -49,7 +59,15 @@ export function IdeaList({ ideas, filtering = false }: { ideas: IdeaSummary[]; f
               {idea.title.charAt(0).toUpperCase()}
             </span>
             <div className="flex min-w-0 flex-1 flex-col">
-              <Classification sector={idea.sector} stage={idea.stage} />
+              <div className="flex items-start justify-between gap-3">
+                <Classification sector={idea.sector} stage={idea.stage} />
+                {/* ml-auto keeps it top-right when there's no sector or stage to its left. */}
+                {contactedOn[idea.id] && (
+                  <span className="ml-auto">
+                    <ContactedBadge />
+                  </span>
+                )}
+              </div>
               <h2 className="font-heading text-xl font-semibold leading-snug tracking-tight break-words">
                 {idea.title}
               </h2>

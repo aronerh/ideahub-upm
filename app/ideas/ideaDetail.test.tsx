@@ -159,4 +159,18 @@ describe("IdeaDetail", () => {
       `/ideas/${idea.id}/edit`
     );
   });
+
+  it("shows the investor when they contacted the team", () => {
+    render(<IdeaDetail idea={idea} contactedOn="2026-11-28T10:00:00Z" />);
+    const badge = screen.getByText(/Team contacted/);
+
+    expect(badge.textContent).toBe("Team contacted · 28 Nov 2026");
+    expect(badge.querySelector("time")?.getAttribute("datetime")).toBe("2026-11-28T10:00:00Z");
+  });
+
+  it("shows no contacted badge before any request", () => {
+    render(<IdeaDetail idea={idea} />);
+
+    expect(screen.queryByText(/Team contacted/)).toBeNull();
+  });
 });

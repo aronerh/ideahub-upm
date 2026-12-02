@@ -2,14 +2,18 @@ import Link from "next/link";
 import { withReturnTo } from "@/lib/auth/returnTo";
 import { formatIdeaDate, privateDetailNotice, type Idea } from "@/lib/ideas/ideas";
 import { DeleteIdeaButton } from "@/app/ideas/deleteIdeaButton";
+import { ContactedBadge } from "@/app/ui/contactedBadge";
 import { UpmBadge } from "@/app/ui/upmBadge";
 
 export function IdeaDetail({
   idea,
   isOwner = false,
+  contactedOn,
 }: {
   idea: Idea;
   isOwner?: boolean;
+  // When the signed-in investor last sent a request about this idea; shows the "Team contacted" badge.
+  contactedOn?: string;
 }) {
   const sections = [
     { heading: "Problem", body: idea.problem },
@@ -19,11 +23,14 @@ export function IdeaDetail({
 
   return (
     <article className="mt-6 rounded-xl border border-line bg-card p-6 shadow-lift sm:p-10">
-      <div className="flex flex-wrap items-center gap-2">
-        <time dateTime={idea.created_at} className="text-xs text-ink-soft">
-          Published {formatIdeaDate(idea.created_at)}
-        </time>
-        <UpmBadge />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <time dateTime={idea.created_at} className="text-xs text-ink-soft">
+            Published {formatIdeaDate(idea.created_at)}
+          </time>
+          <UpmBadge />
+        </div>
+        {contactedOn && <ContactedBadge sentAt={contactedOn} />}
       </div>
 
       <h1 className="mt-2 font-heading text-3xl font-semibold leading-tight tracking-tight break-words sm:text-4xl">

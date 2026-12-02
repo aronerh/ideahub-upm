@@ -64,3 +64,24 @@ export async function listMessages(requestIds: string[]): Promise<Message[]> {
   if (error) throw new Error(`Couldn't load the replies: ${error.message}`);
   return data;
 }
+
+// The ideas this user has contacted, each with the date of their latest request, for the
+// "Team contacted" badge on the ideas list. The requester_id filter matters: an author would
+// otherwise also get the requests other people sent about their ideas.
+export async function listContactedIdeas(userId: string): Promise<Record<string, string>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("contact_requests")
+    .select("idea_id, created_at")
+    .eq("requester_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) throw new Error(`Couldn't load the ideas you contacted: ${error.message}`);
+
+  // Newest first, so the first request seen for each idea is its latest.
+  const contactedOn: Record<string, string> = {};
+  for (const request of data) {
+    contactedOn[request.idea_id] ??= request.created_at;
+  }
+  return contactedOn;
+}

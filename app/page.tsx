@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { IdeaList, IdeaListSkeleton } from "@/app/ideas/ideaList";
 import { IdeaSearch } from "@/app/ideas/ideaSearch";
+import { getCurrentUser } from "@/lib/auth/currentUser";
+import { listContactedIdeas } from "@/lib/contact/queries";
 import { isFiltering, readIdeaSearch } from "@/lib/ideas/classification";
 import { listIdeas } from "@/lib/ideas/queries";
 
@@ -25,8 +27,10 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
 async function PublishedIdeas({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const search = readIdeaSearch(await searchParams);
-  const ideas = await listIdeas(search);
+  const [ideas, user] = await Promise.all([listIdeas(search), getCurrentUser()]);
   const filtering = isFiltering(search);
+  // A "Team contacted" badge on the ideas this investor has already contacted.
+  const contactedOn = user ? await listContactedIdeas(user.id) : {};
 
   return (
     <>
@@ -37,7 +41,7 @@ async function PublishedIdeas({ searchParams }: { searchParams: PageProps<"/">["
         </p>
       )}
       <div className="mt-5">
-        <IdeaList ideas={ideas} filtering={filtering} />
+        <IdeaList ideas={ideas} filtering={filtering} contactedOn={contactedOn} />
       </div>
     </>
   );
