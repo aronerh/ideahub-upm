@@ -28,6 +28,9 @@ const authorId = "author-1";
 let idea: { id: string; title: string; author_id: string } | null;
 let insertError: { message: string } | null;
 const insert = vi.fn();
+// select("id").eq("idea_id").eq("requester_id").limit(1): this investor's earlier requests about the idea.
+let earlierRequests: { id: string }[];
+const earlierEq = vi.fn();
 // IH-98: update(...).eq("idea_id", id).is("read_at", null), recorded step by step.
 let updateError: { message: string } | null;
 const update = vi.fn();
@@ -55,6 +58,8 @@ beforeEach(() => {
   request.origin = "https://preview.example";
   idea ={ id: ideaId, title: "Study room finder", author_id: authorId };
   insertError = null;
+  earlierRequests = [];
+  earlierEq.mockImplementation(() => ({ eq: earlierEq, limit: async () => ({ data: earlierRequests }) }));
   insert.mockImplementation(async () => ({ error: insertError }));
   updateError = null;
   updateIs.mockImplementation(async () => ({ error: updateError }));
@@ -64,13 +69,31 @@ beforeEach(() => {
     from: (table: string) =>
       table === "ideas"
         ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: idea }) }) }) }
-        : { insert, update },
+        : { insert, update, select: () => ({ eq: earlierEq }) },
   } as unknown as Awaited<ReturnType<typeof createClient>>);
   vi.mocked(notifyTeam).mockResolvedValue("sent");
   signInAs("investor-1");
 });
 
 describe("requestContact", () => {
+  it("sends nothing when this investor already contacted the team, and says so", async () => {
+    earlierRequests = [{ id: "r1" }];
+    const state = await requestContact({}, formWith({ idea_id: ideaId, message: "Hello again." }));
+
+    expect(state.formError).toBe("You’ve already contacted this team. Reply in your conversation with them instead.");
+    expect(state.message).toBe("Hello again.");
+    expect(earlierEq).toHaveBeenCalledWith("idea_id", ideaId);
+    expect(earlierEq).toHaveBeenCalledWith("requester_id", "investor-1");
+    expect(insert).not.toHaveBeenCalled();
+    expect(notifyTeam).not.toHaveBeenCalled();
+  });
+
+  it("reloads the page after sending, so the form makes way for the conversation", async () => {
+    await requestContact({}, formWith({ idea_id: ideaId, message: "Let's talk." }));
+
+    expect(refresh).toHaveBeenCalled();
+  });
+
   it("saves the request and emails the idea's author", async () => {
     const state = await requestContact({}, formWith({ idea_id: ideaId, message: "  Let's talk.  " }));
 

@@ -79,6 +79,23 @@ export async function requestContact(
     };
   }
 
+  // One request per idea: after that, the investor continues in the reply thread. The database (011)
+  // refuses a second one too; checking first gives a clear message instead of a generic error.
+  const { data: earlier } = await supabase
+    .from("contact_requests")
+    .select("id")
+    .eq("idea_id", idea_id)
+    .eq("requester_id", user.id)
+    .limit(1);
+  if (earlier && earlier.length > 0) {
+    return {
+      investorName: investor_name,
+      investorOrganisation: investor_organisation,
+      message,
+      formError: "You’ve already contacted this team. Reply in your conversation with them instead.",
+    };
+  }
+
   const { error } = await supabase.from("contact_requests").insert({
     idea_id,
     investor_name,
@@ -105,6 +122,8 @@ export async function requestContact(
     message,
   });
 
+  // Reload the page: the form makes way for the conversation and the "Team contacted" badge.
+  refresh();
   return { sent: true };
 }
 
