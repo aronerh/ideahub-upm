@@ -26,7 +26,13 @@ export function AuthForm({
   const [state, formAction, pending] = useActionState(action, {});
 
   if (state.confirmationSentTo) {
-    return <CheckEmail email={state.confirmationSentTo} />;
+    return (
+      <CheckEmail
+        email={state.confirmationSentTo}
+        returnsAfterConfirm={state.returnsAfterConfirm}
+        returnToIdeaTitle={state.returnToIdeaTitle}
+      />
+    );
   }
 
   return (

@@ -20,6 +20,9 @@ vi.mock("next/navigation", () => ({
 
 const authSignUp = vi.fn();
 const authSignIn = vi.fn();
+// IH-113: from("ideas").select("title").eq("id", id).maybeSingle() → the idea named on the check-email page.
+let ideaTitle: { title: string } | null;
+const ideaEq = vi.fn();
 
 // IH-88: next is the hidden field the sign-in and sign-up forms post (IH-87).
 function formWith(email: string, password: string, next?: string) {
@@ -35,8 +38,11 @@ const ideaPath = "/ideas/3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b";
 beforeEach(() => {
   vi.clearAllMocks();
   authSignIn.mockResolvedValue({ error: null });
+  ideaTitle = { title: "Campus bike share" };
+  ideaEq.mockImplementation(() => ({ maybeSingle: async () => ({ data: ideaTitle }) }));
   vi.mocked(createClient).mockResolvedValue({
     auth: { signUp: authSignUp, signInWithPassword: authSignIn },
+    from: () => ({ select: () => ({ eq: ideaEq }) }),
   } as unknown as Awaited<ReturnType<typeof createClient>>);
 });
 
@@ -110,12 +116,36 @@ describe("signUp", () => {
 
     await expect(signUp({}, formWith("bob@gmail.com", "secret1", ideaPath))).resolves.toEqual({
       confirmationSentTo: "bob@gmail.com",
+      returnsAfterConfirm: true,
+      returnToIdeaTitle: "Campus bike share",
     });
+    expect(ideaEq).toHaveBeenCalledWith("id", "3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b");
     expect(cookieStore.set).toHaveBeenCalledWith(
       "return_to",
       ideaPath,
       expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 }),
     );
+  });
+
+  // IH-113
+  it("still says the user comes back when the idea's title can't be found", async () => {
+    authSignUp.mockResolvedValue({ data: { session: null }, error: null });
+    ideaTitle = null;
+
+    await expect(signUp({}, formWith("bob@gmail.com", "secret1", ideaPath))).resolves.toEqual({
+      confirmationSentTo: "bob@gmail.com",
+      returnsAfterConfirm: true,
+      returnToIdeaTitle: undefined,
+    });
+  });
+
+  it("doesn't look up an idea when next isn't an idea page", async () => {
+    authSignUp.mockResolvedValue({ data: { session: null }, error: null });
+
+    const state = await signUp({}, formWith("bob@gmail.com", "secret1", "/ideas/new"));
+
+    expect(state).toEqual({ confirmationSentTo: "bob@gmail.com", returnsAfterConfirm: true, returnToIdeaTitle: undefined });
+    expect(ideaEq).not.toHaveBeenCalled();
   });
 
   it("doesn't save an address on another website", async () => {
