@@ -31,7 +31,7 @@ beforeEach(() => {
   cookieStore.get.mockImplementation((name: string) =>
     name === "return_to" && cookieStore.saved !== undefined ? { name, value: cookieStore.saved } : undefined,
   );
-  verifyOtp.mockResolvedValue({ error: null });
+  verifyOtp.mockResolvedValue({ data: { user: { email: "investor@example.com" } }, error: null });
   vi.mocked(createClient).mockResolvedValue({
     auth: { verifyOtp },
   } as unknown as Awaited<ReturnType<typeof createClient>>);
@@ -46,7 +46,21 @@ describe("GET /auth/confirm", () => {
     expect(cookieStore.delete).toHaveBeenCalledWith("return_to");
   });
 
-  it("goes home when the user didn't sign up from an idea", async () => {
+  it("sends a new UPM student to the publish form when they didn't sign up from an idea", async () => {
+    verifyOtp.mockResolvedValue({ data: { user: { email: "lucia@alumnos.upm.es" } }, error: null });
+
+    await expect(GET(confirmLink())).rejects.toThrow("redirect:/ideas/new");
+    expect(cookieStore.delete).toHaveBeenCalledWith("return_to");
+  });
+
+  it("still takes a UPM student back to the idea they signed up from", async () => {
+    cookieStore.saved = "/ideas/3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b";
+    verifyOtp.mockResolvedValue({ data: { user: { email: "lucia@alumnos.upm.es" } }, error: null });
+
+    await expect(GET(confirmLink())).rejects.toThrow("redirect:/ideas/3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b");
+  });
+
+  it("sends anyone else home when they didn't sign up from an idea", async () => {
     await expect(GET(confirmLink())).rejects.toThrow(/^redirect:\/$/);
     expect(cookieStore.delete).toHaveBeenCalledWith("return_to");
   });
@@ -59,7 +73,7 @@ describe("GET /auth/confirm", () => {
 
   it("shows the error page, and keeps the saved idea, when the link doesn't work", async () => {
     cookieStore.saved = "/ideas/3f2b8c1e-9d4a-4b6e-8f0a-1c2d3e4f5a6b";
-    verifyOtp.mockResolvedValue({ error: { message: "Token has expired" } });
+    verifyOtp.mockResolvedValue({ data: { user: null }, error: { message: "Token has expired" } });
 
     await expect(GET(confirmLink())).rejects.toThrow("redirect:/auth/error");
     expect(cookieStore.delete).not.toHaveBeenCalled();
